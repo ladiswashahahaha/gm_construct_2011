@@ -12,7 +12,12 @@ export function sys(text, color = '#a8c8a0') { const d = el('div', '', text); d.
 function push(d) { const l = $('#log'); l.append(d); while (l.children.length > 60) l.firstChild.remove(); setTimeout(() => d.classList.add('old'), 11000); }
 export function kill(a, how, b) { const d = el('div'); const x = el('span', '', a); x.style.color = colorOf(a); const y = el('span', '', b); y.style.color = colorOf(b); d.append(x, el('i', '', `[${how}]`), y); $('#feed').append(d); setTimeout(() => d.remove(), 7200); }
 export function hint(text, time = 7) { const d = el('div', '', text); $('#hints').append(d); play('click', { vol: 0.3 }); setTimeout(() => d.remove(), time * 1000); }
-export function board(players, show) { const b = $('#board'); b.hidden = !show; if (!show) return; b.replaceChildren(el('h2', '', 'build whatever 24/7 | no rules'), el('p', '', `gm_construct, ${players.length} players`)); for (const p of players) { const r = el('div'); r.append(el('span', '', p.name), el('span', '', p.ping)); b.append(r); } }
+export function goal(text) { const g = $('#goal'); if (g.textContent === (text || '')) return; g.textContent = text || ''; g.hidden = !text; if (text) { g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); play('click', { vol: 0.25 }); } }
+// a typed note on an old computer; E or a click closes it
+export const note = { open: false, show(title, lines, foot) { this.open = true; const d = el('div', 'note'); d.append(el('h3', '', title), ...lines.map((l) => el('p', '', l)), el('small', '', foot || 'E to close')); $('#note').replaceChildren(d); $('#note').hidden = false; play('click', { vol: 0.5, rate: 0.7 }); }, close() { this.open = false; $('#note').hidden = true; play('click', { vol: 0.3 }); this.onclose?.(); this.onclose = null; } };
+export function reset() { for (const s of ['#log', '#feed', '#hints']) $(s).replaceChildren(); goal(null); choices(null); chatBox.show(false); chatBox.auto = false; $('#note').hidden = true; note.open = false; board([], false); $('#hp b').textContent = '100'; $('#hud').hidden = false; tint(null, 0, 0.6); }
+let title = 'build whatever 24/7 | no rules', map = 'gm_construct'; export const server = (t, m) => { title = t; map = m; };
+export function board(players, show) { const b = $('#board'); b.hidden = !show; if (!show) return; b.replaceChildren(el('h2', '', title), el('p', '', `${map}, ${players.length} players`)); for (const p of players) { const r = el('div'); r.append(el('span', '', p.name), el('span', '', p.ping)); b.append(r); } }
 export const chatBox = {
   open: false, text: '', onsend: null,
   show(on) { this.open = on; this.text = ''; $('#entry').hidden = !on; $('#chat').classList.toggle('open', on); $('#typed').textContent = ''; },

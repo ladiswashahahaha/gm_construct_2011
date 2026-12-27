@@ -1,44 +1,44 @@
-# gm_construct_2011
+# gm_construct (unofficial fangame)
 
-A story horror fangame that runs in the browser. You join an old sandbox server, and then everyone else is gone.
-
-**Status:** Chapter 1 is playable from start to finish. Chapters 2 to 6 are planned.
+A first-person horror game that runs in the browser. You join a sandbox server, people build a boat with no water, and then they start leaving one at a time.
 
 **Content warning:** loud scares, flashing light, gun violence, death themes, and a character who repeatedly types "kys" in chat.
 
-## Play it
+## Play
 
-- Run `python3 -m http.server` in this folder and open http://localhost:8000, or
-- run `tools/build-single.sh` to pack everything into one HTML file you can double-click, or
-- turn on GitHub Pages for the `main` branch.
+- Serve this folder with any static web server and open `index.html`, for example `python3 -m http.server`, then http://localhost:8000. There is no build step.
+- Or make one file that opens with a double click: `sh tools/build-single.sh` (needs Node).
 
-You need a desktop browser with a mouse and keyboard. There is no build step.
+Six chapters, two main endings and one secret ending. Endings depend on what you do across the whole game. Progress is saved at the start of each chapter, and finished chapters can be replayed from the title screen.
 
-| Control | Action |
+## Controls
+
+| Key | Does |
 | --- | --- |
 | WASD, Shift, Space, Ctrl or C | move, sprint, jump, crouch |
-| 1, 2, wheel | crowbar, physgun, switch |
-| Left click, right click | grab or swing, freeze a held prop |
-| Q, Z | prop menu, undo |
-| E + mouse, wheel | rotate or push/pull a held prop |
-| Y, Tab, V | chat, player list, noclip (while the server allows it) |
+| 1, 2 or wheel | switch tools |
+| Left click / right click | grab or swing / freeze what you hold |
+| Q / Z | spawn menu / undo |
+| E | use things, or hold and move the mouse to rotate a prop |
+| F | flashlight |
+| Y / Tab / V | chat / players / noclip |
 
-## Code
+## Where things are
 
-- `src/story.js`: the Chapter 1 script, from joining to disconnecting
-- `src/monster.js`: the thing in the suit
-- `src/actors.js`: the other players
-- `src/player.js`, `src/weapons.js`, `src/props.js`: movement, tools and physics props
-- `src/map.js`: the map and pathfinding
-- `src/characters.js`: people, animation and ragdolls
-- `src/sound.js`: every sound, generated in code
-
-Add `?test` to the address to stop the game loop and drive it from the console through `window.G`.
+- `src/main.js` boots the game, handles input, saving and loading chapters
+- `src/chapters/` holds the story: `base.js` has the shared scheduler, `ch1.js` to `ch6.js` are the chapters
+- `src/levels.js` builds the maps with the helpers in `src/map.js`
+- `src/monster.js`, `src/characters.js`, `src/people.js` build and animate everyone
+- `src/post.js` is the final image: ambient occlusion, bloom, grain, glitches
+- `src/props.js`, `src/weapons.js`, `src/player.js`, `src/physics.js` are the sandbox
+- `src/sound.js` synthesises every sound
+- `tools/build-people.py` makes `assets/people` from MakeHuman data
+- Add `?test` to the address to stop the draw loop, so a script can step the game through `window.G`
 
 ## Credits
 
-Unofficial fan project. It is not affiliated with or endorsed by Facepunch, Valve or Two Idiot Germans, and contains no files from Garry's Mod or any Valve game. Inspired by Serverblight by Two Idiot Germans.
+Unofficial fan project, free, not affiliated with or endorsed by Facepunch or Valve. No files from Garry's Mod or any Valve game are used. Inspired by the work of Two Idiot Germans.
 
-- Textures and sky: [Poly Haven](https://polyhaven.com), CC0
-- [three.js](https://threejs.org), MIT, and [Rapier](https://rapier.rs), Apache 2.0, in `vendor/`
-- Models, map and sounds: made for this project
+- People: made with [MakeHuman](http://www.makehumancommunity.org/) base mesh and targets (CC0)
+- Props, surfaces, skies and trees: [Poly Haven](https://polyhaven.com/) and [ambientCG](https://ambientcg.com/) (CC0)
+- [three.js](https://threejs.org/) (MIT) and [Rapier](https://rapier.rs/) (Apache 2.0), licences in `vendor/`

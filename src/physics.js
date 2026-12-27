@@ -13,14 +13,18 @@ export const GROUP = {
   rag: groups(G.RAG, G.STATIC | G.PROP),
 };
 export let world;
+// collider handle -> game object, so a raycast can tell what it hit
+export const owners = new Map();
 export const GRAVITY = 15.24; // sv_gravity 600 at 1 unit = 1 inch
 export async function initPhysics() {
   await RAPIER.init();
+  resetPhysics();
+}
+export function resetPhysics() {
+  world?.free(); owners.clear();
   world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   world.timestep = 1 / 60;
 }
-// collider handle -> game object, so a raycast can tell what it hit
-export const owners = new Map();
 export function raycast(origin, dir, max, filter = 0xffff, excludeBody = null) {
   const ray = new RAPIER.Ray(origin, dir);
   const hit = world.castRayAndGetNormal(ray, max, true, undefined, groups(0xffff, filter), undefined, excludeBody || undefined);

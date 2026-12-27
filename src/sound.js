@@ -45,12 +45,15 @@ export function initSound() {
   loop('wind', make(6, (d, n) => { let y = 0, z = 0; for (let i = 0; i < n; i++) { y += (noise() - y) * 0.035; z += (y - z) * 0.2; d[i] = z * (0.6 + 0.4 * Math.sin((6.2832 * i) / n)) * Math.min(1, i / 9000, (n - i) / 9000); } }), 0.10);
   loop('birds', make(9, (d, n) => { for (let k = 0; k < 13; k++) { const s = Math.random() * 8, f = 2600 + Math.random() * 1900, c = 2 + ((Math.random() * 4) | 0), a = 0.2 + Math.random() * 0.6; for (let j = 0; j < c; j++) { const o = Math.floor((s + j * 0.13) * SR); for (let i = 0; i < 3800 && o + i < n; i++) { const t = i / SR; d[o + i] += a * Math.sin(6.28 * (f + 900 * Math.sin(t * 60)) * t) * Math.sin((Math.PI * i) / 3800); } } } }), 0.05);
   loop('drone', make(8, (d, n) => { for (let i = 0; i < n; i++) { const t = i / SR; d[i] = [41, 41.375, 61.75, 87.125].reduce((s, f, k) => s + Math.sin(6.2832 * f * t + 1.6 * Math.sin(6.2832 * 0.125 * (k + 1) * t)) / (k + 1), 0); } }), 0);
+  // far traffic and a mains hum for the city
+  loop('night', make(8, (d, n) => { let y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / SR; y += (noise() - y) * 0.012; z += (y - z) * 0.05; d[i] = z * (1.4 + Math.sin(6.2832 * 0.125 * t)) * Math.min(1, i / 9000, (n - i) / 9000) * 5 + 0.05 * Math.sin(6.2832 * 100 * t) + 0.02 * Math.sin(6.2832 * 300 * t); } }), 0);
+  loop('engine', make(3, (d, n) => { let y = 0; for (let i = 0; i < n; i++) { y += (noise() - y) * 0.09; d[i] = Math.tanh(y * 6) + 0.4 * Math.sin((6.2832 * 38 * i) / SR); } }), 0);
   loop('chase', make(2, (d, n) => { let y = 0; for (let i = 0; i < n; i++) { const t = i / SR, b = t % 0.5, h = t % 0.25; y += (noise() - y) * 0.25; const f = Math.floor(t / 0.5) === 3 ? 58 : 49; d[i] = Math.tanh(2 * Math.sin(6.28 * 48 * b * Math.exp(-b * 5)) * Math.exp(-b * 9) + 0.55 * y * Math.exp(-h * 40) + 0.45 * Math.sign(Math.sin(6.2832 * f * t)) * (0.4 + 0.6 * Math.exp(-h * 9))); } }), 0);
   loop('hum', make(1, (d, n) => { for (let i = 0; i < n; i++) { const t = i / SR; d[i] = Math.sin(6.2832 * 120 * t) + 0.6 * Math.sin(6.2832 * 241 * t) + 0.35 * Math.sin(6.2832 * 482 * t + 2 * Math.sin(6.2832 * 7 * t)); } }), 0);
 }
 const loops = {};
 function loop(name, buf, vol) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; g.gain.value = vol; s.connect(g).connect(master); s.start(); loops[name] = { s, g }; }
-export function setLoop(name, vol, time = 0.3, rate) { if (!ctx) return; const l = loops[name]; l.g.gain.cancelScheduledValues(ctx.currentTime); l.g.gain.setTargetAtTime(vol, ctx.currentTime, Math.max(0.005, time / 3)); if (rate) l.s.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.1); }
+export function setLoop(name, vol, time = 0.3, rate) { if (!ctx) return; const l = loops[name]; if (!l) return; l.g.gain.cancelScheduledValues(ctx.currentTime); l.g.gain.setTargetAtTime(vol, ctx.currentTime, Math.max(0.005, time / 3)); if (rate) l.s.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.1); }
 export function setMaster(v) { if (ctx) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
 export function resumeSound() { ctx?.resume(); }
 export function play(name, { pos = null, vol = 1, rate = 1 } = {}) {

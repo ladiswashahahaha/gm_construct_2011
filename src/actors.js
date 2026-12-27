@@ -7,6 +7,7 @@ import { spawnProp, removeProp, freeze, halfHeight, props } from './props.js';
 import { play } from './sound.js';
 import { Beam } from './beam.js';
 export const actors = [];
+export const resetActors = () => { actors.length = 0; };
 const pick = (a) => a[(Math.random() * a.length) | 0], FLOOR = 0.05;
 export class Actor {
   constructor(scene, name, look, x, z) {
@@ -25,12 +26,12 @@ export class Actor {
   }
   jump() { if (this.pos.y <= FLOOR + 0.01) this.vy = 5.4; }
   fixed(dt) { this.prev.copy(this.pos); this.think?.(dt); if (this.vy || this.pos.y > FLOOR) { this.vy -= GRAVITY * dt; this.pos.y += this.vy * dt; if (this.pos.y <= FLOOR) { this.pos.y = FLOOR; this.vy = 0; } } this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.88, z: this.pos.z }); }
-  draw(a, dt) { this.char.root.position.lerpVectors(this.prev, this.pos, a); this.char.root.rotation.y = this.yaw; this.char.pose({ speed: this.speed, dt, air: this.pos.y > FLOOR + 0.05, crouch: this.crouch, hold: this.hold, pitch: this.pitch, look: this.look, stiff: this.stiff }); }
-  detach() { const i = actors.indexOf(this); if (i >= 0) actors.splice(i, 1); owners.delete(this.col.handle); world.removeRigidBody(this.body); this.drop?.(); this.gone = true; }
-  remove() { this.detach(); this.char.dispose(); }
+  draw(a, dt) { this.char.root.position.lerpVectors(this.prev, this.pos, a); this.char.root.rotation.y = this.yaw; this.char.pose({ speed: this.speed, dt, air: this.pos.y > FLOOR + 0.05, crouch: this.crouch, hold: this.hold, pitch: this.pitch, look: this.look, stiff: this.stiff, sit: this.sit }); }
+  detach() { if (this.gone) return; const i = actors.indexOf(this); if (i >= 0) actors.splice(i, 1); owners.delete(this.col.handle); world.removeRigidBody(this.body); this.drop?.(); this.gone = true; }
+  remove() { if (this.gone) return; this.detach(); this.char.dispose(); }
   die(kick) { this.draw(1, 0); this.detach(); const v = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(this.speed); return new Ragdoll(this.char, this.scene, v, kick); }
 }
-const KINDS = ['crate', 'barrel', 'pallet', 'chair', 'tub', 'sofa', 'fence', 'ball', 'plate'];
+const KINDS = ['crate', 'barrel', 'pallet', 'chair', 'tub', 'sofa', 'fence', 'ball', 'plate', 'tyre', 'tv'];
 export class Bot extends Actor {
   constructor(scene, name, look, x, z, player, color) { super(scene, name, look, x, z); this.player = player; this.wait = Math.random() * 2; this.beam = new Beam(scene, color); this.mode = 'idle'; this.mine = []; }
   think(dt) {
@@ -57,5 +58,5 @@ export class Bot extends Actor {
   }
   drop() { const p = this.prop; this.beam.hide(); this.prop = null; this.hold = null; if (!p || p.dead) return; p.held = null; if (!this.gone && Math.random() < 0.35) { freeze(p, true); play('freeze', { pos: p.np, vol: 0.4 }); } }
   draw(a, dt) { super.draw(a, dt); if (this.prop?.np && !this.prop.dead) { const s = this.char.root.position, o = new THREE.Vector3(s.x + Math.sin(this.yaw) * 0.75, s.y + 1.42 + this.pitch * 0.5, s.z + Math.cos(this.yaw) * 0.75); this.beam.show(o, new THREE.Vector3(Math.sin(this.yaw), this.pitch, Math.cos(this.yaw)), this.prop.mesh.position); } }
-  remove() { super.remove(); this.beam.dispose(); }
+  remove() { if (this.gone) return; super.remove(); this.beam.dispose(); }
 }
