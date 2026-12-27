@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gm_construct</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","rapier":"./vendor/rapier.mjs"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="fx"></div>
+<div id="hud" hidden>
+  <div id="cross"></div>
+  <div id="target"></div>
+  <div id="hp" class="stat"><small>HEALTH</small><b>100</b></div>
+  <div id="ammo" class="stat" hidden><small>AMMO</small><b>1</b></div>
+  <div id="slots"></div>
+  <div id="feed"></div>
+  <div id="hints"></div>
+  <div id="chat"><div id="log"></div><div id="choice" hidden></div><div id="entry" hidden><span>Say :</span><i id="typed"></i></div></div>
+</div>
+<div id="spawn" hidden><h2>Props</h2><div id="grid"></div><p>Click to spawn. Z removes the last one.</p></div>
+<div id="cursor" hidden></div>
+<div id="board" hidden></div>
+<div id="screen"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
