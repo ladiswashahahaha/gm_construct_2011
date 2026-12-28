@@ -13,7 +13,7 @@ import { Character, Ragdoll, ragdolls } from './characters.js';
 import { Beam, glowTex } from './beam.js';
 import { Post } from './post.js';
 import { chapters } from './story.js';
-import { initSound, resumeSound, listen, play, setLoop, setMaster } from './sound.js';
+import { initSound, loadSounds, resumeSound, listen, play, setLoop, setMaster } from './sound.js';
 import * as hud from './hud.js';
 const { $, el } = hud, TEST = new URLSearchParams(location.search).has('test'), STEP = 1 / 60;
 const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -85,7 +85,7 @@ function lock() { if (TEST) return; try { const r = canvas.requestPointerLock();
 
 async function boot() {
   const p = el('div', 'panel'), bar = el('div', 'load'), fill = el('i'); bar.append(fill); p.append(el('p', '', 'Loading...'), bar); hud.screen(p);
-  await Promise.all([loadAssets((v) => { fill.style.width = v * 95 + '%'; }), loadPeople(), initPhysics()]);
+  await Promise.all([loadAssets((v) => { fill.style.width = v * 95 + '%'; }), loadPeople(), initPhysics(), loadSounds()]);
   if (store('quality') === 'low') post.high = false; try { const s = JSON.parse(store('save')); if (s?.chapter) game.save = { ...fresh(), ...s }; } catch { /* no save yet */ }
   game.story = { stage: 'title' }; buildWorld('construct', 'day'); icons(); resize(); title();
 }
@@ -166,7 +166,7 @@ game.draw = (a, dt) => {
   if (game.booms) { for (const s of game.booms) { const d = s.userData; d.t += dt; const u = d.t / 1.5; s.position.addScaledVector(d.v, dt); d.v.multiplyScalar(Math.exp(-dt * 2.5)); s.scale.setScalar((2 + u * 9) * d.k); s.material.opacity = Math.max(0, 1 - u); if (u > 1) s.removeFromParent(); } game.booms = game.booms.filter((s) => s.parent); }
   sky.position.copy(camera.position); const tx = 96 / sun.shadow.mapSize.x, sn = (v) => Math.round(v / (tx * 16)) * tx * 16; sun.target.position.set(sn(camera.position.x), 0, sn(camera.position.z)); sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 130);
   camera.updateMatrixWorld(); if (torch.on) { camera.getWorldDirection(bright); torch.position.copy(camera.position); torch.position.y -= 0.15; torch.target.position.copy(torch.position).addScaledVector(bright, 5); torch.shadow.needsUpdate = true; } torch.intensity = torch.on ? 95 : 0; lightPool(dt); windFrame(camera.position, T);
-  const th = game.story?.thing, near = th && th.state !== 'stand' ? Math.max(0, 1 - th.dist / 26) : 0; post.glitch += ((game.forceGlitch || 0) + near * 0.42 - post.glitch) * Math.min(1, dt * 5);
+  post.glitch += ((game.forceGlitch || 0) * 0.5 - post.glitch) * Math.min(1, dt * 5);
   game.weapons.frame(dt, camera, camera.aspect); listen(camera); target(); const show = !P.dead && !game.camera2 && game.weapons.cur; post.render(scene, camera, show ? game.weapons.vm : null, game.weapons.cam, T);
 };
 function target() { const P = game.player, t = $('#target'), n = $('#use'); if (P.dead || game.state !== 'play') { t.textContent = n.textContent = ''; return; } const h = raycast(P.eyePos(), P.dir(), 60, G.STATIC | G.PROP | G.ACTOR), o = h?.owner; t.textContent = o?.type === 'actor' && o.name ? `${o.name}\n${o.health}%` : ''; t.style.whiteSpace = 'pre'; const u = !hud.note.open && !P.locked && looked(), k = u?.label || ''; if (n.dataset.k !== k) { n.dataset.k = k; n.replaceChildren(...(k ? [el('kbd', '', 'E'), k] : [])); } }

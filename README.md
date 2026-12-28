@@ -31,7 +31,9 @@ Six chapters, two main endings and one secret ending. Endings depend on what you
 - `src/monster.js`, `src/characters.js`, `src/people.js` build and animate everyone
 - `src/post.js` is the final image: ambient occlusion, bloom, grain, glitches
 - `src/props.js`, `src/weapons.js`, `src/player.js`, `src/physics.js` are the sandbox
-- `src/sound.js` synthesises every sound
+- `src/sound.js` plays the sounds: sandbox ones are synthesised, the monster's come from `assets/sfx`
+- `src/flesh.js` is the skin that fuses the monster together
+- `tools/build-sounds.py` makes `assets/sfx` from recordings
 - `tools/build-people.py` makes `assets/people` from MakeHuman data
 - Add `?test` to the address to stop the draw loop, so a script can step the game through `window.G`
 
@@ -41,4 +43,5 @@ Unofficial fan project, free, not affiliated with or endorsed by Facepunch or Va
 
 - People: made with [MakeHuman](http://www.makehumancommunity.org/) base mesh and targets (CC0)
 - Props, surfaces, skies and trees: [Poly Haven](https://polyhaven.com/) and [ambientCG](https://ambientcg.com/) (CC0)
+- Monster sounds: CC0 recordings of pigs, cows, cats, eating and creaking wood, slowed and layered. Full list in `assets/sfx/SOURCES.md`
 - [three.js](https://threejs.org/) (MIT) and [Rapier](https://rapier.rs/) (Apache 2.0), licences in `vendor/`

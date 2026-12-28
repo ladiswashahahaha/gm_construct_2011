@@ -72,14 +72,14 @@ export class Base {
   }
   lines() { const S = this.g.save, a = ['anyone wanna', 'boat', ECHO.text, 'hi new guy', 'dont leave', 'stay', ...S.typed.slice(-8)]; return a; }
   async caught(m = this.thing) {
-    if (this.stage === 'caught') return; const g = this.g, P = g.player; this.stage = 'caught'; this.stopWaiting(); P.locked = true; g.weapons.forget(); if (m.state) m.state = 'grab'; if (m.char && m.morphed === undefined) { m.morphed = 1; m.char.morph(1, 1); } play('scream', { vol: 0.8, rate: 0.7 }); play('snap', { vol: 1 }); P.shake = 1.4; g.forceGlitch = 0.9;
+    if (this.stage === 'caught') return; const g = this.g, P = g.player; this.stage = 'caught'; this.stopWaiting(); P.locked = true; g.weapons.forget(); if (m.state) m.state = 'grab'; if (m.char && m.morphed === undefined) { m.morphed = 1; m.char.morph(1, 1); } play('scream', { vol: 0.8, rate: 0.7 }); play('crack', { vol: 1 }); P.shake = 1.4;
     const off = this.every((dt) => { const a = Math.atan2(-(m.pos.x - P.pos.x), -(m.pos.z - P.pos.z)); let d = a - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 14); P.pitch += ((m.root ? 0.28 : 0) - P.pitch) * Math.min(1, dt * 10); P.shake = 0.7; });
-    await this.wait(1.6); setLoop('chase', 0, 0.05); setMaster(0.25); this.say(g.name, ECHO.text); hud.tint('#000', 1, 0.1); await this.wait(1.2); this.say(g.name, ECHO.text); await this.wait(1.4); off(); g.forceGlitch = 0; g.caught();
+    await this.wait(1.6); setLoop('chase', 0, 0.05); setMaster(0.25); this.say(g.name, ECHO.text); hud.tint('#000', 1, 0.1); await this.wait(1.2); this.say(g.name, ECHO.text); await this.wait(1.4); off(); g.caught();
   }
   stopWaiting() { this.waiters = []; this.ticks.clear(); hud.choices(null); this.picking = 0; hud.goal(null); if (hud.note.open) hud.note.close(); }
   // blowing yourself up is how you leave
   async boom(pos, how = 'explosion', size = 1) { const g = this.g; if (g.player.dead) return; this.stage = 'done'; this.stopWaiting(); g.beacon(null); blast(pos, 14 * size, 13); g.explosion(pos, size); play('boom', { vol: 1.6 }); g.die(pos); hud.kill(g.name, how, g.name); if (this.thing) this.thing.harmless = true; setLoop('chase', 0, 0.05); await this.wait(1.6); for (const n of ['drone', 'wind', 'hum', 'birds', 'night']) setLoop(n, 0, 0.02); await this.wait(0.4); }
   hitActor(a, how, d) { if (how === 'revolver' && a.shootable) { this.corpse = a.die(d.clone().multiplyScalar(5).setY(1.6)); return; } play('flesh', { pos: a.pos }); if (how === 'crowbar' && a.killable && !a.friendly) { a.paused = 0.7; if ((a.hits = (a.hits || 0) + 1) >= 2) this.propKill(a, null, d.clone().multiplyScalar(5).setY(2)); } }
-  propKill(a, p, v) { play('snap', { pos: a.pos, vol: 1 }); play('flesh', { pos: a.pos, vol: 1 }); const r = a.die(v); this.onKill?.(a, p, r); this.wait(7).then(() => r.remove()); }
+  propKill(a, p, v) { play('crack', { pos: a.pos, vol: 1 }); play('flesh', { pos: a.pos, vol: 1 }); const r = a.die(v); this.onKill?.(a, p, r); this.wait(7).then(() => r.remove()); }
   clearProps(f) { for (const p of [...props]) if (f(p)) removeProp(p); }
 }

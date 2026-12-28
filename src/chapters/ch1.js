@@ -1,8 +1,8 @@
 // Chapter 1: a normal evening on construct, until it isn't.
 import { Actor } from '../actors.js';
-import { Thing } from '../monster.js';
+import { Thing, SUIT } from '../monster.js';
 import { spawnProp, removeProp, props } from '../props.js';
-import { randomSpot, isFree } from '../map.js';
+import { randomSpot, isFree, findPath } from '../map.js';
 import { raycast, G } from '../physics.js';
 import { play, setLoop } from '../sound.js';
 import * as hud from '../hud.js';
@@ -42,12 +42,16 @@ export class Ch1 extends Base {
   // they go one at a time, and the server gets quieter each time
   async leaving() {
     const g = this.g; this.stage = 'leaving'; let n = 0;
-    const go = async (name, why) => { const b = this.bots.find((q) => q.name === name); if (b) { b.drop(); b.beam.hide(); b.stiff = true; b.hold = null; b.crouch = 0; b.think = () => { b.speed = 0; }; await this.wait(1.6); play('undo', { pos: b.pos, vol: 1, rate: 0.5 }); b.remove(); this.bots.splice(this.bots.indexOf(b), 1); } this.left(name, why); n++; g.forceGlitch = 0.3; this.wait(0.25).then(() => { g.forceGlitch = 0; }); g.setMood(n * 0.085, 3); setLoop('birds', Math.max(0, 0.05 - n * 0.012), 2); setLoop('drone', n * 0.012, 4); setLoop('wind', 0.1 - n * 0.008, 3); };
+    const go = async (name, why) => { const b = this.bots.find((q) => q.name === name); if (b) { b.drop(); b.beam.hide(); b.stiff = true; b.hold = null; b.crouch = 0; b.think = () => { b.speed = 0; }; await this.wait(1.6); play(n < 2 ? 'crack' : 'tear', { pos: b.pos, vol: 0.5 + n * 0.25 }); if (n > 2) play('gasp', { pos: b.pos, vol: 0.9 }); await this.wait(n < 2 ? 0.12 : 0.5); b.remove(); this.bots.splice(this.bots.indexOf(b), 1); } this.left(name, why); n++; if (n >= 3) this.far(n); g.setMood(n * 0.085, 3); setLoop('birds', Math.max(0, 0.05 - n * 0.012), 2); setLoop('drone', n * 0.012, 4); setLoop('wind', 0.1 - n * 0.008, 3); };
     await this.wait(2.5); this.say(KEVIN, 'wait who is that by the'); await go(KEVIN); await this.wait(3); this.say(KAT, 'kevin?'); await this.wait(2.4); this.say(JIM, 'mid sentence lol'); await this.wait(3);
     this.say(TOAST, 'brb'); await go(TOAST, 'Dr. Toast timed out'); await this.wait(4.5); this.say(GRAVEL, 'did it just get quiet'); await this.wait(4); await go(GRAVEL, 'Disconnect by user'); await this.wait(2.5); this.say(CRATE, 'is the server dying'); await this.wait(3); this.say(CRATE, 'my game just'); await go(CRATE, 'Connection'); await this.wait(4.5);
-    this.say(KAT, 'guys the disconnect button isnt doing anything'); await this.wait(3.5); this.say(KAT, 'ok it worke'); await go(KAT, ''); await this.wait(4); this.say(JIM, 'who is standing next to me'); await this.wait(2); await go(JIM, 'by user by user by user'); await this.wait(5);
-    this.say(SOUP, `${g.name}`); await this.wait(2.5); this.say(SOUP, 'anyone wanna'); await go(SOUP, 'boat'); setLoop('birds', 0, 0.02); await this.wait(6); setLoop('drone', 0.09, 6); await this.wait(4);
+    this.say(KAT, 'guys the disconnect button isnt doing anything'); await this.wait(3.5); this.say(KAT, 'ok it worke'); await go(KAT, ''); await this.wait(4); const jim = this.bots.find((b) => b.name === JIM); let man = null; if (jim) { jim.drop(); jim.think = () => { jim.speed = 0; }; const w = jim.yaw || 0; man = new Actor(g.scene, '', SUIT, jim.pos.x + Math.cos(w) * 0.95, jim.pos.z - Math.sin(w) * 0.95); man.stiff = true; man.yaw = w; man.think = (dt) => { man.speed = 0; man.face(g.player.eyePos(), dt, 1.2); }; } this.say(JIM, 'who is standing next to me'); await this.wait(4.5); await go(JIM, 'by user by user by user'); man?.remove(); await this.wait(5);
+    this.say(SOUP, `${g.name}`); await this.wait(2.5); this.say(SOUP, 'anyone wanna'); await go(SOUP, 'boat'); setLoop('birds', 0, 0.02); setLoop('wind', 0.03, 2); await this.wait(6); setLoop('drone', 0.11, 6);
+    // nobody left, but something is moving about, always behind you and a little closer each time
+    for (const [d, s] of [[26, 'growl'], [17, 'tear'], [10, 'gasp']]) { const P = g.player, a = P.yaw + (Math.random() - 0.5); play(s, { pos: V(P.pos.x + Math.sin(a) * d, 1.4, P.pos.z + Math.cos(a) * d), vol: 1.5 }); play('slap', { pos: V(P.pos.x + Math.sin(a) * d, 0, P.pos.z + Math.cos(a) * d), vol: 1.4 }); await this.wait(3.6); }
   }
+  // out past the trees, whoever left is still being worked on
+  far(n) { const P = this.g.player, a = Math.random() * 6.28, d = 70 - n * 6; this.wait(1.4).then(() => { if (this.stage === 'leaving') play(n % 2 ? 'scream' : 'growl', { pos: V(P.pos.x + Math.sin(a) * d, 2, P.pos.z + Math.cos(a) * d), vol: 2.4, rate: 0.72 }); }); }
   async him() {
     const g = this.g, P = g.player; this.stage = 'him'; this.roster.push({ name: KYS.name, ping: 0 }); this.say(KYS.name, 'kys'); await this.wait(3.2); await this.typeForYou('piss off bro'); await this.wait(3);
     const a = this.actor = new Actor(g.scene, KYS.name, KYS, P.pos.x, P.pos.z); a.stiff = true; a.char.root.visible = false; let seen = false, calm = 0;
@@ -56,7 +60,7 @@ export class Ch1 extends Base {
     behind(); this.say(KYS.name, 'look behind you'); a.char.root.visible = true; const t0 = this.time;
     a.think = (dt) => {
       a.face(P.eyePos(), dt, 12); const d = Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z), to = a.pos.clone().sub(P.pos).setY(0).normalize(), f = P.dir(); f.y = 0; f.normalize(); const vis = f.dot(to) > 0.6;
-      if (!seen) { if (vis) { seen = true; play('beat', { vol: 1 }); P.shake = 0.4; g.forceGlitch = 0.5; this.wait(0.3).then(() => { g.forceGlitch = 0; }); } else if (d > 5) behind(); else if (this.time - t0 > 14) { behind(Math.PI); hud.hint('Turn around', 4); } return; }
+      if (!seen) { if (vis) { seen = true; play('beat', { vol: 1 }); P.shake = 0.4; } else if (d > 5) behind(); else if (this.time - t0 > 14) { behind(Math.PI); hud.hint('Turn around', 4); } return; }
       calm += dt; if (d > 5.5 && !a.path.length) a.go(P.pos.x + to.x * 2.6, P.pos.z + to.z * 2.6); if (a.path.length) { a.follow(9.5, dt); if (d < 2.6) a.path = []; } else a.speed *= Math.exp(-dt * 10); if (d > 25) behind();
     };
     await this.until(() => seen); let spam = 0; const off = this.every((dt) => { if ((spam -= dt) < 0) { spam = 0.42; this.say(KYS.name, 'kys'); } }); await this.wait(4);
@@ -65,16 +69,18 @@ export class Ch1 extends Base {
   async shot() {
     const g = this.g, W = g.weapons, a = this.actor; this.stage = 'shot'; W.ammo = 1; W.give('revolver'); W.forced = 'revolver'; g.updateAmmo(); a.shootable = true; play('beat', { vol: 0.9 }); let nag = 9, dry = 0, i = 0; const lines = ['do it', 'before he sees you', 'please', 'do it'];
     const off = this.every((dt) => { if (W.ammo === 0 && !a.gone) { dry += dt; if (dry > 2.2) { dry = 0; W.ammo = 1; g.updateAmmo(); play('click'); } } if ((nag -= dt) < 0) { nag = 9; this.say(KYS.name, lines[i++ % lines.length]); } });
-    await this.until(() => a.gone); off(); hud.kill(g.name, 'revolver', KYS.name); await this.wait(1.1); this.left(KYS.name); await this.wait(2.2); W.forced = null; W.take('revolver'); g.updateAmmo(); await this.wait(1.6); this.corpse?.remove(); this.corpse = null; play('undo', { vol: 0.3, rate: 0.6 }); await this.wait(4);
+    await this.until(() => a.gone); off(); hud.kill(g.name, 'revolver', KYS.name); await this.wait(1.1); this.left(KYS.name); await this.wait(2.2); W.forced = null; W.take('revolver'); g.updateAmmo(); await this.wait(1.6); this.corpse?.remove(); this.corpse = null; play('tear', { vol: 0.35, rate: 0.8 }); await this.wait(4);
   }
   async suit() {
-    const g = this.g, P = g.player; this.stage = 'suit'; const [x, z] = this.spotFar(), m = this.thing = new Thing(g.scene, P, x, z, LOOKS.slice(0, 4)); this.roster = [this.roster[0], ...LOOKS.map((l) => ({ name: l.name, ping: 0 }))]; g.setMood(0.66, 3); setLoop('drone', 0.14, 6); this.say(ECHO.name, ECHO.text); let gap = 5.5, t = gap, look = 0;
-    const off = this.every((dt) => { if ((t -= dt) < 0) { gap = Math.max(1.1, gap * 0.86); t = gap; this.say(ECHO.name, ECHO.text); if (gap < 3) play('voice', { pos: m.pos, vol: 0.5 }); } if (P.dir().dot(V(0, 0, 0).subVectors(m.pos, P.pos).normalize()) > 0.93) look += dt; });
-    await this.until(() => m.dist < 17 || look > 13, 42); off();
+    const g = this.g, P = g.player; this.stage = 'suit'; const [x, z] = this.spotFar(), m = this.thing = new Thing(g.scene, P, x, z, LOOKS.slice(0, 4)); this.roster = [this.roster[0], ...LOOKS.map((l) => ({ name: l.name, ping: 0 }))]; g.setMood(0.66, 3); setLoop('drone', 0.14, 6); this.say(ECHO.name, ECHO.text); let gap = 5.5, t = gap, look = 0, away = 0;
+    const off = this.every((dt) => { if ((t -= dt) < 0) { gap = Math.max(1.1, gap * 0.86); t = gap; this.say(ECHO.name, ECHO.text); if (gap < 3.4) play(gap < 1.8 ? 'crack' : 'growl', { pos: m.pos, vol: 1.6, rate: 0.85 }); } const dot = P.dir().dot(V(0, 0, 0).subVectors(m.pos, P.pos).normalize());
+      // look away and he is closer. Keep staring and he comes anyway, without moving his legs.
+      if (dot < 0.2) { if ((away += dt) > 0.7 && m.dist > 15) { away = 0; for (const q of [0.66, 0.56, 0.78]) { const k = Math.max(12.5 / m.dist, q), x = P.pos.x + (m.pos.x - P.pos.x) * k, z = P.pos.z + (m.pos.z - P.pos.z) * k; if (!isFree(x, z)) continue; m.warp(x, z); play('slap', { pos: m.pos, vol: 1.6 }); break; } } } else { away = 0; if (dot > 0.93) look += dt; if (look > 4 && m.dist > 10) { if ((m.repath -= dt) <= 0) { m.repath = 0.5; m.path = findPath(m.pos.x, m.pos.z, P.pos.x, P.pos.z); } m.move(4.4 * dt, P.pos); } } });
+    await this.until(() => m.dist < 11, 45); off();
   }
   async chase() {
     const g = this.g, P = g.player; let m = this.thing; this.stage = 'mutate'; this.checkpoint = 'chase'; if (!m) { await this.wait(1); const [x, z] = this.spotFar(); m = this.thing = new Thing(g.scene, P, x, z, LOOKS.slice(0, 4)); }
-    let s = 0; const off = this.every((dt) => { if ((s -= dt) < 0) { s = 0.25; this.say(LOOKS[(Math.random() * 7) | 0].name, ECHO.text, true); } }); m.mutate(); setLoop('drone', 0.2, 1); P.shake = 0.7; g.setMood(1, 4); await this.until(() => m.state === 'chase'); off(); this.stage = 'chase'; setLoop('chase', 0.34, 0.2); hud.hint('RUN. Hold Shift.', 5); this.placeBarrel(); await this.wait(3.5); this.goal('Hit the red barrel with your crowbar (1)');
+    let s = 0; const off = this.every((dt) => { if ((s -= dt) < 0) { s = 0.25; this.say(LOOKS[(Math.random() * 7) | 0].name, ECHO.text, true); } }); m.mutate(); setLoop('drone', 0.2, 1); P.shake = 0.7; g.setMood(1, 4); this.wait(4.2).then(() => { if (this.stage === 'mutate') hud.hint('RUN. Hold Shift.', 6); }); await this.until(() => m.state === 'chase'); off(); this.stage = 'chase'; setLoop('chase', 0.34, 0.2); this.placeBarrel(); await this.wait(3.5); this.goal('Hit the red barrel with your crowbar (1)');
   }
   placeBarrel() {
     const P = this.g.player, m = this.thing; let best = [0, 0], bs = -1e9;
